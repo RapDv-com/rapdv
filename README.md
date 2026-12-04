@@ -8,8 +8,8 @@ Build web applications quickly. [Docs](https://rapdv.com/docs).
 - [Blog with CMS](https://github.com/RapDv-com/rapdv-cms)  
 
 ## Back-end technologies
-- PHP 8.1+
-- Plain PHP templates
+- PHP 8.4+
+- Plain PHP for HTML, written in page methods
 - MariaDB + [Eloquent ORM](https://laravel.com/docs/eloquent)
 - [PHPMailer](https://github.com/PHPMailer/PHPMailer) for emails
 - [league/oauth2-google](https://github.com/thephpleague/oauth2-google) for logging in with Google
@@ -42,14 +42,14 @@ client/
   ├── elements/  
   ├── libs/  
 server/  
-  ├── views/  
+  ├── ui/  
   
   
 Folders functions:  
 `app` - Consist of main application, server or client. It basically wires all elements together.  
 `elements` - Independent elements.  
 `libs` - Front-end libraries: Bootstrap, Bootstrap Icons, NProgress and Pjax.  
-`views` - PHP templates of the framework, e.g. `rapdv/ui/Input`.  
+`ui` - UI components: functions returning HTML, e.g. `<?= Input(name: "email", required: true) ?>`.  
 
 ### Cache busting
 Client files are served from paths with an ID, e.g. `/static/{id}/client/App.js`.
@@ -57,8 +57,9 @@ Client files are served from paths with an ID, e.g. `/static/{id}/client/App.js`
 - In production, the ID is the current git commit, so files are cached for as long as the code doesn't change. You can set it with `CLIENT_FILES_ID` instead.
 
 ### Coding style
-- Every file needs to have name in PascalCase and be a class
-- All code should be written in an object-oriented way, and all functions should be methods of a class
+- Every file needs to have name in PascalCase and be a class. UI components are the exception: each one is a function with the name of its file, e.g. `Input()` in `ui/Input.php`.
+- All code should be written in an object-oriented way, and all functions should be methods of a class, except UI components
+- Write the HTML of a page in its own methods, next to its logic. Don't separate views from pages.
 - Don't use variables with single letter names, except for loop counters or common helper patterns like translations. Use descriptive names for variables and functions.
 - Don't use magic numbers, use constants with descriptive names instead.
 - No callback hell. Keep the code flat: return early, and use `async`/`await` on the client.
@@ -68,7 +69,9 @@ Client files are served from paths with an ID, e.g. `/static/{id}/client/App.js`
 ## What changed in v2.0.0
 RapDv v2 is rewritten from TypeScript and Node.js to PHP, keeping the same structure of apps.
 - Server: PHP instead of Node.js and TypeScript. `server/App.tsx` is now `server/App.php`, with the same methods.
-- Views: plain PHP templates instead of React. Framework views are rendered with `$this->partial("rapdv/ui/Input", [...])`.
+- Views: HTML is written with plain PHP in page methods, instead of React. There are no separate view files.
+- Components: functions returning HTML, e.g. `<?= Input(name: "email", required: true) ?>`. Components wrapping other elements get them as `children: [...]`.
+- `List` is now `ListTable`, because `list` is reserved in PHP. Page links are rendered with `Pagination()`, and `Paginator::getFromPosition()` still calculates the current page.
 - Database: Eloquent ORM instead of Sequelize. `addCollection()` is now `addModel()`. `migration:generate` was removed, write migrations in SQL.
 - Forms: `Form::getParams()` reads validation rules from the rendered form HTML.
 - Client: JavaScript modules instead of TypeScript and Parcel. There is no build step, and no `dist` folder.

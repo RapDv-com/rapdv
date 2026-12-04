@@ -14,14 +14,18 @@ use RapDv\Form\Form;
 use RapDv\Server\FlashType;
 use RapDv\Server\Request;
 use RapDv\Server\Response;
-use RapDv\View\View;
+
+use function RapDv\Ui\Input;
+use function RapDv\Ui\SubmitForm;
 
 /**
  * Shown on the first start, to create the admin account
  */
 final class PageSetup {
   public static function render(Request $req, Response $res): string {
-    return View::render("rapdv/pages/Setup", ["req" => $req]);
+    return SubmitForm(title: "Create Admin account", submitText: "Create Account", center: true, children: [
+      Input(name: "email", type: "email", req: $req, required: true)
+    ]);
   }
 
   public static function finishSetup(Request $req, Response $res): ?string {

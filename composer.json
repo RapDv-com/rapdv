@@ -18,7 +18,7 @@
     }
   ],
   "require": {
-    "php": ">=8.1",
+    "php": ">=8.4",
     "ext-curl": "*",
     "ext-dom": "*",
     "ext-fileinfo": "*",
@@ -29,6 +29,29 @@
     "illuminate/events": "^10.0 || ^11.0 || ^12.0",
     "phpmailer/phpmailer": "^7.4",
     "league/oauth2-google": "^4.0"
+  },
+  "autoload": {
+    "files": [
+      "server/ui/ButtonAjax.php",
+      "server/ui/ClientLibraries.php",
+      "server/ui/CsrfField.php",
+      "server/ui/FlashMessages.php",
+      "server/ui/Footer.php",
+      "server/ui/InlineIcon.php",
+      "server/ui/Input.php",
+      "server/ui/InvalidFeedback.php",
+      "server/ui/Link.php",
+      "server/ui/ListTable.php",
+      "server/ui/Nav.php",
+      "server/ui/NavDropdown.php",
+      "server/ui/NavDropdownItem.php",
+      "server/ui/NavLink.php",
+      "server/ui/PageId.php",
+      "server/ui/Pagination.php",
+      "server/ui/Select.php",
+      "server/ui/SubmitForm.php",
+      "server/ui/Textarea.php"
+    ]
   },
   "suggest": {
     "aws/aws-sdk-php": "Required to store files in Amazon S3 (FileStorageType::S3)",

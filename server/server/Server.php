@@ -51,6 +51,7 @@ final class Server {
       return;
     }
 
+    $outputLevel = ob_get_level();
     $session = null;
     try {
       $app = $this->setupApp();
@@ -62,6 +63,7 @@ final class Server {
       $this->addSecurityHeaders($res);
       $this->route($req, $res, $app);
     } catch (\Throwable $error) {
+      self::discardUnfinishedOutput($outputLevel);
       $this->renderError($req, $res, $error);
     } finally {
       $session?->save();
@@ -172,6 +174,15 @@ final class Server {
       }
       $res->reset();
       $res->status($status)->type("text")->send($shownError->getMessage());
+    }
+  }
+
+  /**
+   * A page, which failed while rendering, can leave its HTML in an output buffer. It mustn't be sent with the error page.
+   */
+  private static function discardUnfinishedOutput(int $outputLevel): void {
+    while (ob_get_level() > $outputLevel) {
+      ob_end_clean();
     }
   }
 }

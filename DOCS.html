@@ -9,6 +9,7 @@
 <a class="btn btn-link w-100" href="#Architecture">Architecture</a>
 <a class="btn btn-link w-100" href="#Pages">Pages and Endpoints</a>
 <a class="btn btn-link w-100" href="#Views">Views</a>
+<a class="btn btn-link w-100" href="#Components">Components</a>
 <a class="btn btn-link w-100" href="#Forms">Forms</a>
 <a class="btn btn-link w-100" href="#Database">Database</a>
 <a class="btn btn-link w-100" href="#Authentication">Authentication</a>
@@ -32,8 +33,8 @@ To start quickly, you can use an example <a href="https://github.com/RapDv-com/r
 
 <h2 id="UsedTechnologies" class="mt-3">Used Technologies</h2>
 <ul>
-  <li>PHP 8.1+</li>
-  <li>Plain PHP templates</li>
+  <li>PHP 8.4+</li>
+  <li>Plain PHP for HTML, written in page methods</li>
   <li>MariaDB + Eloquent ORM</li>
   <li>JavaScript modules on the client, without a build step</li>
   <li>CSS</li>
@@ -74,8 +75,7 @@ To start quickly, you can use an example <a href="https://github.com/RapDv-com/r
 </p>
 
 <p>
-  Base views are in <code>/server/views/base</code><br/>
-  You can edit there main layout view and a default error view.
+  The layout of all pages and the error page are in <code>/server/pages/base</code>: <code>ViewLayout</code> and <code>ViewError</code>.
 </p>
 
 <h4 id="Pages" class="mt-3">Pages and Endpoints</h4>
@@ -108,20 +108,53 @@ $this->addEndpoint("/feed", ReqType::Get, RssFeed::get(...));</code></pre>
 <h4 id="Views" class="mt-3">Views</h4>
 
 <p>
-  Views are plain PHP templates in <code>server/views</code>. Render them with <code>View::render("posts/List", ["posts" => $posts])</code>.<br/>
-  Inside a view, <code>$this</code> gives you helpers:
+  A page renders its own HTML, in its own method, next to its logic. There are no separate view files.<br/>
+  Write the HTML with plain PHP, between <code>ob_start()</code> and <code>ob_get_clean()</code>:
 </p>
-<ul>
-  <li><code>$this->e($text)</code> - Escapes text. Always use it for data entered by users.</li>
-  <li><code>$this->partial("rapdv/ui/Input", [...])</code> - Renders another view. Framework views start with <code>rapdv/</code>.</li>
-  <li><code>$this->csrfField()</code> - Adds the CSRF token to a form.</li>
-  <li><code>$this->beginContent()</code> and <code>$this->endContent("rapdv/ui/SubmitForm", [...])</code> - Wrap HTML with another view.</li>
-</ul>
+
+<pre><code>public static function renderList(Request $req): string {
+  $posts = Post::query()->get();
+
+  ob_start() ?&gt;
+  &lt;div class="post-list"&gt;
+    &lt;?php foreach ($posts as $post): ?&gt;
+    &lt;h5&gt;&lt;?= Html::e($post->title) ?&gt;&lt;/h5&gt;
+    &lt;?php endforeach ?&gt;
+  &lt;/div&gt;
+  &lt;?php return ob_get_clean();
+}</code></pre>
 
 <p>
-  Framework views: <code>Input</code>, <code>Textarea</code>, <code>Select</code>, <code>SubmitForm</code>, <code>ButtonAjax</code>, <code>FlashMessages</code>, <code>Paginator</code>, <code>List</code>,
-  <code>Nav</code>, <code>NavLink</code>, <code>NavDropdown</code>, <code>Footer</code>, <code>Link</code>, <code>InlineIcon</code> and <code>PageId</code>, all in <code>rapdv/ui/</code>.
-  Each view describes its parameters at the top of its file.
+  Escape all data entered by users with <code>Html::e($text)</code>.
+  When a part of a page grows big, move it to a private method of the page, e.g. <code>renderFields()</code>.
+  If a page fails while rendering, its unfinished HTML is discarded, and the error page is shown.
+</p>
+
+<h4 id="Components" class="mt-3">Components</h4>
+
+<p>Components are functions, which return HTML. Use them with named arguments, like HTML attributes:</p>
+
+<pre><code>use function RapDv\Ui\{Input, Link, SubmitForm};
+
+&lt;?= Link(href: "/terms", label: "Terms and Conditions") ?&gt;</code></pre>
+
+<p>Components wrapping other elements, e.g. <code>SubmitForm</code>, <code>Nav</code> or <code>Footer</code>, get them as <code>children</code>:</p>
+
+<pre><code>&lt;?= SubmitForm(submitText: "Continue", children: [
+  Input(name: "email", type: "email", req: $req, required: true),
+  Input(name: "terms", type: "checkbox", required: true)
+]) ?&gt;</code></pre>
+
+<p>
+  Framework components: <code>Input</code>, <code>Textarea</code>, <code>Select</code>, <code>SubmitForm</code>, <code>ButtonAjax</code>, <code>FlashMessages</code>, <code>Pagination</code>, <code>ListTable</code>,
+  <code>Nav</code>, <code>NavLink</code>, <code>NavDropdown</code>, <code>NavDropdownItem</code>, <code>Footer</code>, <code>Link</code>, <code>InlineIcon</code>, <code>PageId</code>,
+  <code>ClientLibraries</code>, <code>CsrfField</code> and <code>InvalidFeedback</code>.
+  Each one is in <code>server/ui</code> of RapDv, in a file with its name, where you can see all its parameters.
+</p>
+
+<p>
+  To add your own component, write a function in a file with the same name, e.g. <code>Alert()</code> in <code>server/ui/Alert.php</code>.
+  PHP can't load functions on demand, so add the file to <code>autoload.files</code> in <code>composer.json</code>, and run <code>composer dump-autoload</code>.
 </p>
 
 <h4 id="Forms" class="mt-3">Forms</h4>
@@ -129,9 +162,9 @@ $this->addEndpoint("/feed", ReqType::Get, RssFeed::get(...));</code></pre>
 <p>Forms in pages are the most common components used over, and over again.</p>
 <p>RapDv has a reusable implementation of forms, with server and client side validation built-in.</p>
 
-<pre><code>&lt;?php $this->beginContent() ?&gt;
-  &lt;?= $this->partial("rapdv/ui/Input", ["type" => "email", "name" => "email", "req" => $req, "required" => true]) ?&gt;
-&lt;?= $this->endContent("rapdv/ui/SubmitForm", ["submitText" => "Continue"]) ?&gt;</code></pre>
+<pre><code>&lt;?= SubmitForm(submitText: "Continue", children: [
+  Input(name: "email", type: "email", req: $req, required: true)
+]) ?&gt;</code></pre>
 
 <p>
   Validation rules are written once, in the form itself, e.g. <code>required</code>, <code>type="email"</code>, <code>minLength</code> or <code>max</code>.
@@ -208,7 +241,7 @@ $email = $params->form->getValue("email");</code></pre>
   A page extends <code>ClientPage</code>, and runs when the server marks the page with the same ID:
 </p>
 
-<pre><code>&lt;?= $this->partial("rapdv/ui/PageId", ["id" => "login"]) ?&gt;</code></pre>
+<pre><code>&lt;?= PageId("login") ?&gt;</code></pre>
 
 <pre><code>export class PageLogin extends ClientPage {
   getPageId() {
@@ -269,7 +302,7 @@ $email = $params->form->getValue("email");</code></pre>
 </p>
 <ul>
   <li>
-    Install PHP 8.1 or newer (8.2+ recommended), with extensions: <code>curl</code>, <code>dom</code>, <code>fileinfo</code>, <code>gd</code>, <code>mbstring</code>, <code>pdo_mysql</code>. Install <a href="https://getcomposer.org" target="_blank">Composer</a>.
+    Install PHP 8.4 or newer, with extensions: <code>curl</code>, <code>dom</code>, <code>fileinfo</code>, <code>gd</code>, <code>mbstring</code>, <code>pdo_mysql</code>. Install <a href="https://getcomposer.org" target="_blank">Composer</a>.
   </li>
   <li>
     Install RapDv submodule: <code>git submodule update --init --recursive</code>.
@@ -303,7 +336,8 @@ $email = $params->form->getValue("email");</code></pre>
     Deploy MariaDB database, for example as a Docker container
   </li>
   <li>
-    Install PHP-FPM with extensions, Composer and <a href="https://caddyserver.com" target="_blank">Caddy</a>
+    Install PHP-FPM 8.4 or newer with extensions, Composer and <a href="https://caddyserver.com" target="_blank">Caddy</a>.
+    Ubuntu 26.04 and Debian 13 include it. On Ubuntu 24.04, add it from <code>ppa:ondrej/php</code>.
   </li>
   <li>
     Clone the repository with its submodule, and configure environment variables in <code>.env</code> file. Set <code>APP_ENV=production</code>.

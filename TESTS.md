@@ -13,7 +13,7 @@ Tests to run before deployment:
 - You can sepcify custom user roles
 - You can add custom models for storing data with `addModel`
 - You can show different types of flash messages
-- You can render page with PHP templates or with simple text
+- You can render a page with HTML written in its method, or with simple text
 - You can show flash message and then redirect from a page. There won't be an error when you return `null` from the page.
 - You can retrive automatically scalled app icon with appropriete endpoints
 - There are `robots.txt` and `sitemap` endpoints, automatically generated for the application
@@ -51,4 +51,4 @@ Tests to run before deployment:
 - Errors in production don't show details of unexpected errors
 - Make sure there are no `TODO`, `var_dump` or `console.log` in the source code
 - You can open links with `target="_blank"` in a new tab
-- You can show checkboxes with `$this->partial("rapdv/ui/Input", ["type" => "checkbox", ...])`
+- You can show checkboxes with `Input(name: "terms", type: "checkbox")`
