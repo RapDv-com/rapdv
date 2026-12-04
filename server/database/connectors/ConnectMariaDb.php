@@ -18,6 +18,8 @@ final class ConnectMariaDb {
   private const LOCALHOST = "localhost";
   private const LOCALHOST_IP = "127.0.0.1";
   private const UTC_OFFSET = "+00:00";
+  private const SSL_VERIFY_OPTION = "Pdo\\Mysql::ATTR_SSL_VERIFY_SERVER_CERT";
+  private const SSL_VERIFY_OPTION_BEFORE_PHP_8_4 = "PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT";
 
   /**
    * Connects to the database from DATABASE_URL, e.g. mariadb://user:password@localhost:3306/database-name
@@ -35,7 +37,7 @@ final class ConnectMariaDb {
 
     $options = [];
     if (Env::isTrue("SKIP_DATABASE_SSL_CHECK")) {
-      $options[\PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+      $options[self::getSslVerifyOption()] = false;
     }
 
     $capsule = new Capsule();
@@ -60,5 +62,12 @@ final class ConnectMariaDb {
 
     $sessionStore = new MariaDbSessionStore($capsule->getConnection(), UserSession::DEFAULT_GUEST_EXPIRATION_TIME_SECONDS);
     return new DatabaseConnection($capsule, $sessionStore);
+  }
+
+  /**
+   * PHP 8.4 moved MySQL options to Pdo\Mysql, and PHP 8.5 deprecates the old PDO constants
+   */
+  private static function getSslVerifyOption(): int {
+    return defined(self::SSL_VERIFY_OPTION) ? constant(self::SSL_VERIFY_OPTION) : constant(self::SSL_VERIFY_OPTION_BEFORE_PHP_8_4);
   }
 }

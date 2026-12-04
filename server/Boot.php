@@ -24,6 +24,9 @@ final class Boot {
    * @param \Closure(): RapDvApp $createApp
    */
   public static function startHttp(string $projectRoot, \Closure $createApp): void {
+    // Warnings printed in a page would be sent before headers and break redirects, so they are only logged
+    ini_set("display_errors", "0");
+    ini_set("log_errors", "1");
     self::prepare($projectRoot);
     $server = new Server($createApp);
     $server->handleRequest();

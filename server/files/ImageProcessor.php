@@ -27,7 +27,6 @@ final class ImageProcessor {
 
     $outputPath = $filePath . "-proc." . $format;
     $this->save($image, $outputPath, $format);
-    imagedestroy($image);
 
     return new ImageInfo($outputPath, $format, "image/" . $format, (int) filesize($outputPath));
   }
@@ -44,7 +43,6 @@ final class ImageProcessor {
     $square = $this->resizeToBox($image, $sizePx, $sizePx, true, true);
     ob_start();
     $this->output($square, null, $format);
-    imagedestroy($square);
     return (string) ob_get_clean();
   }
 
@@ -94,7 +92,6 @@ final class ImageProcessor {
     imagesavealpha($resized, true);
     imagefill($resized, 0, 0, imagecolorallocatealpha($resized, 0, 0, 0, 127));
     imagecopyresampled($resized, $image, 0, 0, $sourceX, $sourceY, $targetWidth, $targetHeight, $sourceWidth, $sourceHeight);
-    imagedestroy($image);
     return $resized;
   }
 

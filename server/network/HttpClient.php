@@ -75,12 +75,10 @@ final class HttpClient {
     $responseBody = curl_exec($curl);
     if ($responseBody === false) {
       $error = curl_error($curl);
-      curl_close($curl);
       throw new \RuntimeException("HTTP request to " . $url . " failed. " . $error);
     }
 
     $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-    curl_close($curl);
     return new HttpResponse($status, (string) $responseBody, $responseHeaders);
   }
 }
