@@ -1,0 +1,38 @@
+{
+  "name": "rapdv/rapdv",
+  "description": "RapDv - Build web applications quickly",
+  "version": "2.0.0",
+  "keywords": [
+    "rapdv",
+    "framework",
+    "php",
+    "rapid-development",
+    "low-code"
+  ],
+  "homepage": "https://rapdv.com",
+  "type": "library",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Konrad Gadzinowski"
+    }
+  ],
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-dom": "*",
+    "ext-fileinfo": "*",
+    "ext-gd": "*",
+    "ext-mbstring": "*",
+    "ext-pdo_mysql": "*",
+    "illuminate/database": "^10.0 || ^11.0 || ^12.0",
+    "illuminate/events": "^10.0 || ^11.0 || ^12.0",
+    "phpmailer/phpmailer": "^7.4",
+    "league/oauth2-google": "^4.0"
+  },
+  "suggest": {
+    "aws/aws-sdk-php": "Required to store files in Amazon S3 (FileStorageType::S3)",
+    "ext-imagick": "Renders app icons from client/assets/favicon.svg",
+    "ext-exif": "Rotates uploaded photos based on their EXIF orientation"
+  }
+}

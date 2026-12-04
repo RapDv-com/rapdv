@@ -1,39 +1,38 @@
 # RapDv
-[RapDv - Rapid Development Framework](https://rapdv.com)
+[RapDv - Rapid Development Framework](https://rapdv.com) v2.0.0
 
 Build web applications quickly. [Docs](https://rapdv.com/docs).
 
 ## Examples
 - [Starter App](https://github.com/RapDv-com/rapdv-starter-app)  
-- [Blog with CMS](https://github.com/RapDv-com/rapdv-cms).  
+- [Blog with CMS](https://github.com/RapDv-com/rapdv-cms)  
 
-## Back-end technologies:
-- Node.js
-- TypeScript
-- SCSS
-- React
-- Express
-- MariaDB/PostgreSQL + Sequelize
+## Back-end technologies
+- PHP 8.1+
+- Plain PHP templates
+- MariaDB + [Eloquent ORM](https://laravel.com/docs/eloquent)
+- [PHPMailer](https://github.com/PHPMailer/PHPMailer) for emails
+- [league/oauth2-google](https://github.com/thephpleague/oauth2-google) for logging in with Google
+- [PHPUnit](https://phpunit.de) for tests
 
-## Front-end technologies:
+## Front-end technologies
+- JavaScript modules, without a build step
+- CSS
 - Bootstrap
+- Bootstrap Icons
 - NProgress
 - Pjax
 
 ## Install dependencies
-`npm install`  
+RapDv is used as a submodule of an app. Install all dependencies in the app with: `composer install`  
 
-## Build server and client
-`npm run build`  
+Front-end libraries are included in `client/libs`, so there is nothing to install or build.
 
 ## Test this library
-`npm run test-server`  
-
-## Format code
-`npm run format-code`
+In the app: `php rapdv test`
 
 ## Architecture
-Server and client side dependencies are in `package.json` and are installed to `node_modules`.  
+Server dependencies are in `composer.json` and are installed to `vendor` in the app.  
 
 Both client and server consist of modular structure. 
 That means certain folder structure:
@@ -41,21 +40,42 @@ That means certain folder structure:
 client/  
   ├── app/  
   ├── elements/  
+  ├── libs/  
 server/  
+  ├── views/  
   
   
 Folders functions:  
 `app` - Consist of main application, server or client. It basically wires all elements together.  
 `elements` - Independent elements.  
+`libs` - Front-end libraries: Bootstrap, Bootstrap Icons, NProgress and Pjax.  
+`views` - PHP templates of the framework, e.g. `rapdv/ui/Input`.  
+
+### Cache busting
+Client files are served from paths with an ID, e.g. `/static/{id}/client/App.js`.
+- In development, the ID changes on every request, so the browser always loads the latest files. Edit, refresh and see changes.
+- In production, the ID is the current git commit, so files are cached for as long as the code doesn't change. You can set it with `CLIENT_FILES_ID` instead.
 
 ### Coding style
 - Every file needs to have name in PascalCase and be a class
-- All code should be writted in an object-oriented way, and all functions should be methods of a class
+- All code should be written in an object-oriented way, and all functions should be methods of a class
 - Don't use variables with single letter names, except for loop counters or common helper patterns like translations. Use descriptive names for variables and functions.
 - Don't use magic numbers, use constants with descriptive names instead.
-- No callback hell, use async/await instead of callbacks or promises
+- No callback hell. Keep the code flat: return early, and use `async`/`await` on the client.
 - Use code comments only where absolutely necessary. In all cases, try to document code by using clear, descriptive names.
 - Keep your code as simple as possible
+
+## What changed in v2.0.0
+RapDv v2 is rewritten from TypeScript and Node.js to PHP, keeping the same structure of apps.
+- Server: PHP instead of Node.js and TypeScript. `server/App.tsx` is now `server/App.php`, with the same methods.
+- Views: plain PHP templates instead of React. Framework views are rendered with `$this->partial("rapdv/ui/Input", [...])`.
+- Database: Eloquent ORM instead of Sequelize. `addCollection()` is now `addModel()`. `migration:generate` was removed, write migrations in SQL.
+- Forms: `Form::getParams()` reads validation rules from the rendered form HTML.
+- Client: JavaScript modules instead of TypeScript and Parcel. There is no build step, and no `dist` folder.
+- Styles: CSS instead of SCSS.
+- Commands: `php rapdv ...` instead of `npm run ...`.
+- Recurring tasks run in a separate process: `php rapdv tasks`.
+- PostgreSQL and CockroachDB connectors were removed. RapDv v2 uses MariaDB.
 
 ---
 

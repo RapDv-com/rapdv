@@ -1,43 +1,54 @@
 Tests to run before deployment:
 -------------------------------
 
+- All automated tests pass: `php rapdv test`
 - You can add routes with `addRoute`
 - You can add routes with `addSimpleRoute`
 - You can add routes with `addGenericRoute`
 - You can defined app icon in `client/assets/favicon.svg` and it will be used properly
-- You can set basic app info in the main App.tsx
+- You can set basic app info in the main `server/App.php`
+- You can see all pages, models, roles and tasks of the app in `server/App.php`
+- You can see logic of all client pages in `client/App.js`
 - You can specify custom app layout
 - You can sepcify custom user roles
-- You can add custom collections for storing data
+- You can add custom models for storing data with `addModel`
 - You can show different types of flash messages
-- You can render page with React nodes or with simple text
-- You can show flash message and then redirect from a page. There won't be an error when you return undefined from the page.
+- You can render page with PHP templates or with simple text
+- You can show flash message and then redirect from a page. There won't be an error when you return `null` from the page.
 - You can retrive automatically scalled app icon with appropriete endpoints
 - There are `robots.txt` and `sitemap` endpoints, automatically generated for the application
 - You can have a specific logic per page on the client side
-- Make sure that there are no `require` calls, and if there are, change them to `import`
+- Client files are loaded without a build step: change a file in `client`, refresh the page and see changes
+- In development, the ID in paths of client files (`/static/{id}/...`) changes on every request
+- In production, the ID in paths of client files stays the same for the current git commit, and the files are cached by browsers
+- Pages change without reloading with Pjax, also after sending forms
 - You can inject fully customized `manifest.json`
 - When you first start the app, you see the setup screen to create admin account
 - Setup screen form is properly validate
-- You can get page parameters and their validation results, using `Form.getParams`
-- You can simply edit an entry with `Form.editEntry`
+- In development, new migrations run automatically
+- You can create, run and roll back migrations with `php rapdv migration:new`, `php rapdv migration:run` and `php rapdv migration:rollback`
+- You can get page parameters and their validation results, using `Form::getParams`
+- You can simply edit an entry with `Form::editEntry`
 - User can use application freely in the development mode
 - User needs to pay for using the application in the production
 - Add source code files have copyright notice
 - You can create an account and authorize user using `AuthEmailCodes`
 - User is logged in automatically, but if they don't verify their email address they get kicked out after 2 hours
 - If user creates account with email that already exists in the database, but is not verified, we send them another verification email
+- You can log in with Google using `AuthGoogle`
 - You can send emails using `Mailer`
 - You can upload files
 - You can upload images
 - You can send commands with `ButtonAjax`
+- Forms sent with PUT, PATCH or DELETE work, with and without Pjax
+- Forms without a valid CSRF token are rejected
 - Flash messages are rendered correcly with `FlashMessages`
 - You can submit form with `SubmitForm`
 - You can render `Input`, `Select` and `Textarea` easily, their value gets automatically populated after POST request, if you set `req` param 
-- You can automatically format code in this library with `npm run format-code`
-- You can automatically format code as a user in their custom app with `npm run format-code`
 - `Nav` works with and without an app icon
 - You can check authorization in `beforeEndpointIsCalled` and `beforeRouteIsRendered` methods
-- Make sure there are no `TODO` or `console.log` in the source code
+- Recurring tasks run with `php rapdv tasks` and `php rapdv tasks:run`
+- Errors in production don't show details of unexpected errors
+- Make sure there are no `TODO`, `var_dump` or `console.log` in the source code
 - You can open links with `target="_blank"` in a new tab
-- You can show `<Input type-"checkbox" />`
+- You can show checkboxes with `$this->partial("rapdv/ui/Input", ["type" => "checkbox", ...])`

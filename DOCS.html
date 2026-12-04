@@ -2,36 +2,42 @@
 <h1>Table of Contents</h1>
 
 <!-- MENU -->
- 
+
 <a class="btn btn-link w-100" href="#QuickStart">Quick Start</a>
 <a class="btn btn-link w-100" href="#UsedTechnologies">Used Technologies</a>
 <hr/>
 <a class="btn btn-link w-100" href="#Architecture">Architecture</a>
+<a class="btn btn-link w-100" href="#Pages">Pages and Endpoints</a>
+<a class="btn btn-link w-100" href="#Views">Views</a>
+<a class="btn btn-link w-100" href="#Forms">Forms</a>
+<a class="btn btn-link w-100" href="#Database">Database</a>
 <a class="btn btn-link w-100" href="#Authentication">Authentication</a>
+<a class="btn btn-link w-100" href="#RecurringTasks">Recurring Tasks</a>
 <a class="btn btn-link w-100" href="#Client">Client</a>
 <a class="btn btn-link w-100" href="#CustomizingStyle">Customizing Style</a>
 <hr/>
 <a class="btn btn-link w-100" href="#MobileApps">Installing as a Mobile App</a>
 <hr/>
 <a class="btn btn-link w-100" href="#LocalDevelopment">Local Development</a>
+<a class="btn btn-link w-100" href="#Testing">Testing</a>
 <a class="btn btn-link w-100" href="#DeployingToProduction">Deploying to Production</a>
- 
+
 <!-- MAIN CONTENT -->
 
 <h1>RapDv Documentation</h1>
-<h2 class="mb-5">v1.1.1</h2>
+<h2 class="mb-5">v2.0.0</h2>
 
 <h2 id="QuickStart">Quick Start</h2>
 To start quickly, you can use an example <a href="https://github.com/RapDv-com/rapdv-cms" target="_blank">blog app</a>.
 
 <h2 id="UsedTechnologies" class="mt-3">Used Technologies</h2>
 <ul>
-  <li>TypeScript</li>
-  <li>Node.js</li>
-  <li>Express.js</li>
-  <li>React as a template language on the back-end</li>
-  <li>Bootstrap</li>
-  <li>MariaDB/PostgreSQL + Sequelize</li>
+  <li>PHP 8.1+</li>
+  <li>Plain PHP templates</li>
+  <li>MariaDB + Eloquent ORM</li>
+  <li>JavaScript modules on the client, without a build step</li>
+  <li>CSS</li>
+  <li>Bootstrap, Bootstrap Icons, NProgress and Pjax</li>
 </ul>
 
 <h2 id="Architecture" class="mt-3">Architecture</h2>
@@ -42,71 +48,206 @@ To start quickly, you can use an example <a href="https://github.com/RapDv-com/r
 <h3 class="mt-3">Server</h3>
 
 <p>
-  All back-end code is in the <code>server</code> folder. Server start point is in: <code>/server/App.tsx</code>.
+  All back-end code is in the <code>server</code> folder. Server start point is in: <code>/server/App.php</code>.<br/>
+  All HTTP requests are handled by <code>/public/index.php</code>, which starts the app.
 </p>
 
 <h4 class="mt-3">How to Define an App</h4>
 
 <p>
-  All main components of the applications are in <code>/server/App.tsx</code>.
+  All main components of the application are in <code>/server/App.php</code>, so you can see the whole app in one place.
 </p>
 
 <p>
-  To define the app:<br/>
+  To define the app, extend <code>RapDvApp</code>:<br/>
   <ol>
-    <li>Set basic app info in  <code>getBasicInfo</code></li>
+    <li>Set basic app info in <code>getBasicInfo</code></li>
     <li>Define authentication methods in <code>initAuth</code></li>
+    <li>Connect to the MariaDB database in <code>connectDatabase</code></li>
+    <li>Specify database models in <code>getStorage</code></li>
     <li>Specify list of pages and endpoints in <code>getPages</code></li>
     <li>Set main app layout in <code>getLayout</code></li>
+    <li>Set the error view in <code>getErrorView</code></li>
     <li>Add custom user roles in <code>getRoles</code>. Default roles, always available are <code>User</code> and <code>Admin</code>.</li>
-    <li>Connect to the database (MariaDB or PostgreSQL) in <code>connectDatabase</code></li>
-    <li>Specify database collections in <code>getStorage</code></li>
     <li>Add recurring tasks, if any in <code>startRecurringTasks</code></li>
   </ol>
 </p>
 
 <p>
-  Base views are in <code>/server/pages/base</code><br/>
+  Base views are in <code>/server/views/base</code><br/>
   You can edit there main layout view and a default error view.
 </p>
+
+<h4 id="Pages" class="mt-3">Pages and Endpoints</h4>
+
+<p>Pages are added in <code>getPages</code>. Each page is a static method of a page class, e.g. <code>server/pages/PostsPage.php</code>:</p>
+
+<pre><code>$this->addRoute("/", ReqType::Get, PostsPage::renderList(...), "Blog", "Latest articles");
+$this->addRoute("/profile", ReqType::Post, ProfilePage::edit(...), "Profile", "Edit your profile", [Role::LoggedIn], false, true);
+$this->addEndpoint("/feed", ReqType::Get, RssFeed::get(...));</code></pre>
+
+<ul>
+  <li><code>addRoute</code> - Page shown in the layout. Its method returns HTML, or <code>null</code> when it already responded, e.g. with a redirect.</li>
+  <li><code>addGenericRoute</code> - Route that sends the response itself, e.g. <code>$res->redirect("/")</code>.</li>
+  <li><code>addSimpleRoute</code> - Fixed HTML without the layout.</li>
+  <li><code>addEndpoint</code> - API endpoint, e.g. sending JSON with <code>$res->json($data)</code>.</li>
+  <li><code>addRawEndpoint</code> - Endpoint without any checks, e.g. for webhooks.</li>
+</ul>
+
+<p>
+  Page methods receive <code>(Request $req, Response $res, RapDvApp $app, Mailer $mailer)</code>, and can use only the parameters they need.<br/>
+  URL parameters, e.g. <code>/article/:key</code>, are in <code>$req->params["key"]</code>.<br/>
+  Restrictions, e.g. <code>[Role::Guest]</code>, <code>[Role::LoggedIn]</code> or <code>[UserRole::Admin, "Writer"]</code>, limit who can open a page.<br/>
+  Show messages to users with <code>$req->flash(FlashType::Success, "Saved changes.")</code>.
+</p>
+
+<p>
+  HTML forms support only GET and POST. To send PUT, PATCH or DELETE, send POST with a <code>_method</code> field. <code>SubmitForm</code> and <code>ButtonAjax</code> do it for you.
+</p>
+
+<h4 id="Views" class="mt-3">Views</h4>
+
+<p>
+  Views are plain PHP templates in <code>server/views</code>. Render them with <code>View::render("posts/List", ["posts" => $posts])</code>.<br/>
+  Inside a view, <code>$this</code> gives you helpers:
+</p>
+<ul>
+  <li><code>$this->e($text)</code> - Escapes text. Always use it for data entered by users.</li>
+  <li><code>$this->partial("rapdv/ui/Input", [...])</code> - Renders another view. Framework views start with <code>rapdv/</code>.</li>
+  <li><code>$this->csrfField()</code> - Adds the CSRF token to a form.</li>
+  <li><code>$this->beginContent()</code> and <code>$this->endContent("rapdv/ui/SubmitForm", [...])</code> - Wrap HTML with another view.</li>
+</ul>
+
+<p>
+  Framework views: <code>Input</code>, <code>Textarea</code>, <code>Select</code>, <code>SubmitForm</code>, <code>ButtonAjax</code>, <code>FlashMessages</code>, <code>Paginator</code>, <code>List</code>,
+  <code>Nav</code>, <code>NavLink</code>, <code>NavDropdown</code>, <code>Footer</code>, <code>Link</code>, <code>InlineIcon</code> and <code>PageId</code>, all in <code>rapdv/ui/</code>.
+  Each view describes its parameters at the top of its file.
+</p>
+
+<h4 id="Forms" class="mt-3">Forms</h4>
+
+<p>Forms in pages are the most common components used over, and over again.</p>
+<p>RapDv has a reusable implementation of forms, with server and client side validation built-in.</p>
+
+<pre><code>&lt;?php $this->beginContent() ?&gt;
+  &lt;?= $this->partial("rapdv/ui/Input", ["type" => "email", "name" => "email", "req" => $req, "required" => true]) ?&gt;
+&lt;?= $this->endContent("rapdv/ui/SubmitForm", ["submitText" => "Continue"]) ?&gt;</code></pre>
+
+<p>
+  Validation rules are written once, in the form itself, e.g. <code>required</code>, <code>type="email"</code>, <code>minLength</code> or <code>max</code>.
+  The browser checks them before sending the form, and the server checks them with <code>Form::getParams</code>, which reads the rendered form:
+</p>
+
+<pre><code>$params = Form::getParams($req, LogInPage::render($req));
+if (!$params->success) {
+  return LogInPage::render($req);
+}
+$email = $params->form->getValue("email");</code></pre>
+
+<p>
+  Errors are shown as flash messages. Fields with <code>req</code> are filled with the values sent by the user.<br/>
+  When a page has many forms, give each form a name and pass it: <code>Form::getParams($req, $html, "comment")</code>.<br/>
+  <code>Form::editEntry</code> finds an entry to edit, or creates a new one, e.g. for <code>/publish</code> and <code>/publish/:key</code>.
+</p>
+
+<h4 id="Database" class="mt-3">Database</h4>
+
+<p>
+  RapDv uses MariaDB with <a href="https://laravel.com/docs/eloquent" target="_blank">Eloquent ORM</a>.
+  Models extend <code>RapDvBaseEntity</code>, which adds UUID keys and <code>createdAt</code> and <code>updatedAt</code> dates.
+  Register them in <code>getStorage</code> with <code>$this->addModel(Post::class)</code>.
+</p>
+
+<p>
+  Add foreign keys to <code>FOREIGN_KEYS</code> of a model, e.g. <code>["authorId" => User::class]</code>, so RapDv knows when files and images are still used.
+</p>
+
+<p>
+  Database structure is changed with SQL migrations in <code>/migrations</code>. Each file has <code>-- UP</code> and <code>-- DOWN</code> sections.
+</p>
+<ul>
+  <li><code>php rapdv migration:new Add-posts</code> - Creates a new migration</li>
+  <li><code>php rapdv migration:run</code> - Runs new migrations. In development, they also run automatically when migration files change.</li>
+  <li><code>php rapdv migration:rollback</code> - Reverts the last migration</li>
+</ul>
+
+<p>Sessions are stored in the database too, so the app can run on many servers.</p>
 
 <h4 id="Authentication" class="mt-3">Authentication</h4>
 
 <p>
   Currently there are two authentication methods implemented:
   <ul>
-    <li>Authentication with email by using single codes. You can check it in the <a href="https://github.com/RapDv-com/rapdv-cms" target="_blank">blog app</a>.</li>
-    <li>Authentication with Google. You can check it in the <a href="https://github.com/RapDv-com/rapdv-cms" target="_blank">blog app</a>.</li>
+    <li>Authentication with email by using single codes, with <code>AuthEmailCodes</code>. You can check it in the <a href="https://github.com/RapDv-com/rapdv-cms" target="_blank">blog app</a>.</li>
+    <li>Authentication with Google, with <code>AuthGoogle</code>. Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in <code>.env</code>. The redirect URL is <code>BASE_URL/log-in/google/callback</code>.</li>
   </ul>
 </p>
 
-<h4 class="mt-3">Forms in Pages</h4>
+<p>When you first start the app, you see the setup screen, where you create the admin account.</p>
 
-<p>Forms in pages are the most common components used over, and over again.</p>
-<p>RapDv has a resuable implementation of forms, that automatically has a server and client side validation built-in.</p>
-<p>You can check its implementation in the example <a href="https://github.com/RapDv-com/rapdv-cms" target="_blank">blog app</a>.</p>
+<h4 id="RecurringTasks" class="mt-3">Recurring Tasks</h4>
+
+<p>
+  PHP handles each request in a short process, so recurring tasks run in a separate process.
+  Add tasks in <code>startRecurringTasks</code> with <code>Tasks::startJob("SEND_NEWSLETTER", fn () => ..., $intervalMs)</code>.
+</p>
+<ul>
+  <li><code>php rapdv tasks</code> - Runs tasks all the time. <code>php rapdv start</code> starts it for you in development.</li>
+  <li><code>php rapdv tasks:run</code> - Runs due tasks once, e.g. from cron every minute.</li>
+</ul>
 
 <h3 id="Client" class="mt-3">Client</h3>
 
 <p>
-  All front-end code is in the <code>client</code> folder. Client start point is in: <code>/client/App.tsx</code>. <br/>
-  Client doesn't use React by default to make both using and loading times faster.
+  All front-end code is in the <code>client</code> folder. Client start point is in: <code>/client/App.js</code>, where you can see logic of all pages.<br/>
+  Client code is plain JavaScript modules, loaded by the browser without building. Change a file, refresh the page and see your changes.
 </p>
 
 <p>
   Page logic is defined in a separate file, for each page. That way you can easily add new pages, and keep the code separated between them.
+  A page extends <code>ClientPage</code>, and runs when the server marks the page with the same ID:
 </p>
+
+<pre><code>&lt;?= $this->partial("rapdv/ui/PageId", ["id" => "login"]) ?&gt;</code></pre>
+
+<pre><code>export class PageLogin extends ClientPage {
+  getPageId() {
+    return "login"
+  }
+
+  execute() {
+    CloudflareTurnstileClient.init()
+  }
+}</code></pre>
+
 <p>
-  Check the example <a href="https://github.com/RapDv-com/rapdv-cms" target="_blank">blog app</a> to see how it works.
+  Pages change without reloading, thanks to Pjax. All links, and forms with the <code>pjax</code> class, load only the new content.
+  Add the <code>noPjax</code> class to a link, to load it normally. Links opened in a new tab are loaded normally too.
 </p>
+
+<p>
+  Use libraries that expose a global variable with <code>ScriptLoader.load(url)</code>. Put them in <code>client/libs</code>.
+</p>
+
+<h4 class="mt-3">Caching of Client Files</h4>
+<p>
+  Client files are served from paths with an ID, e.g. <code>/static/{id}/client/App.js</code>. Use <code>ClientFiles::url("client/App.css", $clientFilesId)</code> in the layout.
+</p>
+<ul>
+  <li>In development, the ID changes on every request, so you always see the latest files.</li>
+  <li>In production, the ID is the current git commit, and files are cached by browsers. After deploying a new commit, browsers load the new files. You can set the ID with <code>CLIENT_FILES_ID</code> instead.</li>
+</ul>
 
 <h2 id="CustomizingStyle" class="mt-3">Customizing Style</h2>
 <p>In order to customize your app, you can use one of ready-made themes: <a href="https://themes.getbootstrap.com" target="_blank">Browse Bootstrap themes</a></p>
-<p>You can also write your own styles in <code>css</code> and <code>scss</code> files.</p>
+<p>You can also write your own styles in <code>css</code> files. Add them to <code>/client/App.css</code>.</p>
 
 <h3 class="mt-3">App Icon</h3>
 <p>Create app icon as an <code>svg</code> file. Put it in <code>/client/assets/favicon.svg</code></p>
-<p>It will be automatically rescalled and used everywhere.</p>
+<p>
+  It will be automatically rescaled and used everywhere. Scaling an <code>svg</code> needs the PHP <code>imagick</code> extension.
+  Without it, also add a big <code>png</code> version of the icon, e.g. 512x512 px, in <code>/client/assets/favicon.png</code>.
+</p>
 
 <h3 class="mt-3">Responsive Design</h3>
 <p>Thanks to the Bootstrap library, your app should look good on all screen sizes, out of the box.</p>
@@ -128,45 +269,76 @@ To start quickly, you can use an example <a href="https://github.com/RapDv-com/r
 </p>
 <ul>
   <li>
+    Install PHP 8.1 or newer (8.2+ recommended), with extensions: <code>curl</code>, <code>dom</code>, <code>fileinfo</code>, <code>gd</code>, <code>mbstring</code>, <code>pdo_mysql</code>. Install <a href="https://getcomposer.org" target="_blank">Composer</a>.
+  </li>
+  <li>
     Install RapDv submodule: <code>git submodule update --init --recursive</code>.
   </li>
   <li>
-    Install all dependencies: <code>npm install</code>  
+    Install all dependencies: <code>composer install</code>
   </li>
   <li>
-    Start MariaDB or PostgreSQL
+    Start MariaDB
   </li>
   <li>
     Copy <code>.env.example</code> to <code>.env</code>, and set correct values in <code>.env</code> file
   </li>
   <li>
-    Start the server with: <code>npm start</code>. In a separate terminal, build and watch the client with: <code>npm run build-dev</code>
+    Start the app with: <code>php rapdv start</code>. There is no build step.
   </li>
 </ul>
 
+<h2 id="Testing" class="mt-3">Testing</h2>
+<p>
+  Tests use <a href="https://phpunit.de" target="_blank">PHPUnit</a>. Put them next to tested classes, in files ending with <code>Test.php</code>, e.g. <code>server/pages/LogInPageTest.php</code>.<br/>
+  Run them with: <code>php rapdv test</code>
+</p>
+
 <h2 id="DeployingToProduction" class="mt-3">Deploying to Production</h2>
 <p>
-  You can run this application on any server. It was tested on Ubuntu 22.04.
+  You can run this application on any server with PHP-FPM and a web server. Below is an example for Ubuntu with Caddy.
 </p>
 <ul>
   <li>
-    Deploy MariaDB or PostgreSQL database, for example as a Docker container
+    Deploy MariaDB database, for example as a Docker container
   </li>
   <li>
-    Clone the repository, its submodule and configure enviorment variables in <code>.env</code> file.
+    Install PHP-FPM with extensions, Composer and <a href="https://caddyserver.com" target="_blank">Caddy</a>
   </li>
   <li>
-    Install all dependencies: <code>npm install</code>  
+    Clone the repository with its submodule, and configure environment variables in <code>.env</code> file. Set <code>APP_ENV=production</code>.
   </li>
   <li>
-    Create a client production build with: <code>npm run build-prod</code>
+    Install dependencies: <code>composer install --no-dev --optimize-autoloader</code>
   </li>
   <li>
-    You can start the app in production with <code>pm2</code>. To install <code>pm2</code>:<br/>
-    <code>npm install pm2 -g</code><br/>
-    <code>pm2 startup</code> To start processes on reboot<br/>
-    <br/>
-    Now you can start your app with: <br/>
-    <code>pm2 start 'cd /var/www/rapdv-app; npm run start-prod' --name "rapdv-app"</code>
+    Run migrations: <code>php rapdv migration:run</code>
+  </li>
+  <li>
+    Serve the <code>public</code> folder. Example <code>/etc/caddy/Caddyfile</code>:<br/>
+    <pre><code>your-domain.com {
+  root * /var/www/rapdv-app/public
+  encode gzip
+  php_fastcgi unix//run/php/php-fpm.sock
+}</code></pre>
+  </li>
+  <li>
+    Run recurring tasks as a system service, e.g. <code>/etc/systemd/system/rapdv-app-tasks.service</code>:<br/>
+    <pre><code>[Unit]
+Description=RapDv app tasks
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/rapdv-app
+ExecStart=/usr/bin/php rapdv tasks
+Restart=always
+User=www-data
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+    Start it with: <code>systemctl enable --now rapdv-app-tasks</code>
+  </li>
+  <li>
+    Enable OPcache in PHP for best performance. After deploying a new version, reload PHP-FPM.
   </li>
 </ul>
