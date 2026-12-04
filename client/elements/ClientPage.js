@@ -1,7 +1,7 @@
 // Copyright (C) Konrad Gadzinowski
 
 /**
- * Logic of a single page. The server marks the page with the same ID, using the "rapdv/ui/PageId" view.
+ * Logic of a single page. The server marks the page with the same ID, using the PageId() component.
  */
 export class ClientPage {
   /**

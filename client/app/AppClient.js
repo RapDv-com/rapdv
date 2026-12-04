@@ -3,7 +3,7 @@
 import { PagesCtrl } from "../elements/PagesCtrl.js"
 import { Form } from "../elements/Form.js"
 
-// Pjax, NProgress and Bootstrap are loaded as global scripts by the "rapdv/layout/ClientLibraries" view
+// Pjax, NProgress and Bootstrap are loaded as global scripts by the ClientLibraries() component
 const PJAX_LINKS = 'a:not([target="_blank"]):not(.noPjax)[href], form.pjax'
 const PJAX_REPLACED_ELEMENTS = ["title", 'meta[name="description"]', 'link[rel="canonical"]', "body > header", "body > main", "body > footer"]
 

@@ -33,6 +33,7 @@
   "autoload": {
     "files": [
       "server/ui/ButtonAjax.php",
+      "server/ui/Card.php",
       "server/ui/ClientLibraries.php",
       "server/ui/CsrfField.php",
       "server/ui/FlashMessages.php",
@@ -49,6 +50,7 @@
       "server/ui/PageId.php",
       "server/ui/Pagination.php",
       "server/ui/Select.php",
+      "server/ui/SocialTags.php",
       "server/ui/SubmitForm.php",
       "server/ui/Textarea.php"
     ]

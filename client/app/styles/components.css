@@ -43,6 +43,11 @@
   text-decoration: none;
 }
 
+.rapdv-card-link {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .rapdv-fixed-panel {
   position: fixed;
   bottom: 0;

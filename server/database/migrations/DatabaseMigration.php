@@ -164,23 +164,36 @@ final class DatabaseMigration {
   }
 
   /**
+   * Sections start with "-- UP" and "-- DOWN" lines. Markers inside other lines, e.g. in inserted text, are ignored.
+   *
    * @return array{up: string, down: string}
    */
   private function parseMigration(string $content): array {
-    $upIndex = strpos($content, self::UP_MARKER);
-    $downIndex = strpos($content, self::DOWN_MARKER);
-    if ($upIndex === false) {
+    $upLine = self::findMarkerLine($content, self::UP_MARKER, 0);
+    if ($upLine === null) {
       throw new \RuntimeException("Migration file must contain a \"" . self::UP_MARKER . "\" section");
     }
-    if ($downIndex === false) {
+    $downLine = self::findMarkerLine($content, self::DOWN_MARKER, $upLine["end"]);
+    if ($downLine === null) {
       throw new \RuntimeException("Migration file must contain a \"" . self::DOWN_MARKER . "\" section");
     }
 
-    $upStart = $upIndex + strlen(self::UP_MARKER);
     return [
-      "up" => trim(substr($content, $upStart, $downIndex - $upStart)),
-      "down" => trim(substr($content, $downIndex + strlen(self::DOWN_MARKER)))
+      "up" => trim(substr($content, $upLine["end"], $downLine["start"] - $upLine["end"])),
+      "down" => trim(substr($content, $downLine["end"]))
     ];
+  }
+
+  /**
+   * @return array{start: int, end: int}|null
+   */
+  private static function findMarkerLine(string $content, string $marker, int $offset): ?array {
+    $markerLine = "/^" . preg_quote($marker, "/") . "[ \\t]*\\r?$/m";
+    if (preg_match($markerLine, $content, $match, PREG_OFFSET_CAPTURE, $offset) !== 1) {
+      return null;
+    }
+    $start = $match[0][1];
+    return ["start" => $start, "end" => $start + strlen($match[0][0])];
   }
 
   private function executeStatements(string $sql): void {
@@ -195,11 +208,15 @@ final class DatabaseMigration {
    * @return string[]
    */
   private function splitSql(string $sql): array {
-    $protectedSql = (string) preg_replace_callback(
-      "/'(?:[^'\\\\]|\\\\.|'')*'/s",
+    // Possessive quantifiers keep long strings, e.g. HTML content, from exhausting the regex stack
+    $protectedSql = preg_replace_callback(
+      "/'(?:[^'\\\\]++|\\\\.|'')*+'/s",
       static fn (array $match): string => str_replace(";", self::SEMICOLON_PLACEHOLDER, $match[0]),
       $sql
     );
+    if ($protectedSql === null) {
+      throw new \RuntimeException("Couldn't split SQL of the migration into statements: " . preg_last_error_msg());
+    }
 
     $statements = [];
     foreach (explode(";", $protectedSql) as $statement) {
